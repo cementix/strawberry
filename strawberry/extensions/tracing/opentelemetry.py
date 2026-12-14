@@ -31,6 +31,21 @@ ArgFilter = Callable[[dict[str, Any], "GraphQLResolveInfo"], dict[str, Any]]
 RecordExceptionFilter = Callable[[Exception], bool]
 
 
+def skip_exceptions(*error_types: type[Exception]) -> RecordExceptionFilter:
+    """Build a `record_exception_filter` that skips the given exception types.
+
+    Example:
+        OpenTelemetryExtension(record_exception_filter=skip_exceptions(PermissionError))
+    """
+    if not error_types:
+        raise ValueError("skip_exceptions() needs at least one exception type")
+
+    def _filter(error: Exception) -> bool:
+        return not isinstance(error, error_types)
+
+    return _filter
+
+
 class OpenTelemetryExtension(SchemaExtension):
     _arg_filter: ArgFilter | None
     _record_exception_filter: RecordExceptionFilter | None
@@ -236,4 +251,4 @@ class OpenTelemetryExtensionSync(OpenTelemetryExtension):
                 raise
 
 
-__all__ = ["OpenTelemetryExtension", "OpenTelemetryExtensionSync"]
+__all__ = ["OpenTelemetryExtension", "OpenTelemetryExtensionSync", "skip_exceptions"]
